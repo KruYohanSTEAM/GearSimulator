@@ -3,695 +3,274 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ระบบจำลองการทำงานของเฟือง (Gear Simulation)</title>
+    <title>โมดูลการเรียนรู้: การจัดการข้อมูลเซ็นเซอร์ด้วย Pandas</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
     <style>
-        body { font-family: 'Sarabun', sans-serif; overflow: hidden; }
-        canvas { background-color: #f1f5f9; border: 2px solid #cbd5e1; border-radius: 8px; cursor: grab; }
-        canvas:active { cursor: grabbing; }
-        .panel { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(5px); }
-        .btn-tool { @apply flex items-center justify-between px-3 py-2 rounded-lg transition border shadow-sm text-sm font-medium; }
+        body { font-family: 'Sarabun', sans-serif; background-color: #f3f4f6; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .code-output { background-color: #1e1e1e; color: #d4d4d4; padding: 1rem; border-radius: 0.5rem; font-family: monospace; white-space: pre; overflow-x: auto;}
     </style>
-    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;700&display=swap" rel="stylesheet">
 </head>
-<body class="bg-slate-100 h-screen flex flex-col text-slate-800">
+<body class="text-gray-800">
 
-    <!-- Header -->
-    <header class="bg-slate-800 text-white p-3 shadow-md flex justify-between items-center z-10 border-b border-slate-600">
-        <div class="flex items-center gap-3">
-            <div class="bg-slate-700 p-2 rounded-lg border border-slate-600">
-                <i class="fa-solid fa-gears text-2xl text-yellow-400"></i>
-            </div>
-            <div>
-                <h1 class="text-lg font-bold leading-tight tracking-wide">Gear Lab Pro <span class="text-xs font-normal text-slate-400">| Realistic Simulator</span></h1>
-                <p class="text-xs text-slate-400">ระบบจำลองเฟืองเสมือนจริง (Involute Physics)</p>
+    <nav class="bg-blue-600 text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex justify-between h-16 items-center">
+                <div class="text-xl font-bold">Data Science 101: Pandas & Sensor Data</div>
             </div>
         </div>
-        <div class="text-right text-xs opacity-80 hidden sm:block font-mono">
-            <p><i class="fa-solid fa-cube"></i> 3D-Style Rendering</p>
-	    <p class="text-xs text-slate-400">BY K'Yo_Mohammadduhan</p>
-		
-        </div>
-    </header>
+    </nav>
 
-    <!-- Main Content -->
-    <div class="flex flex-1 relative overflow-hidden">
+    <div class="max-w-7xl mx-auto px-4 py-8 flex flex-col md:flex-row gap-6">
         
-        <!-- Sidebar Controls -->
-        <aside class="w-72 bg-white shadow-xl z-20 flex flex-col border-r border-slate-200 overflow-y-auto">
-            
-            <!-- Add Gears Section -->
-            <div class="p-4 border-b border-slate-100">
-                <h2 class="font-bold text-slate-700 mb-3 text-xs uppercase tracking-widest">
-                    <i class="fa-solid fa-plus-circle mr-1"></i> Library
-                </h2>
-                <div class="grid grid-cols-1 gap-2">
-                    <button onclick="addGear('small')" class="btn-tool bg-white hover:bg-slate-50 text-slate-700 border-slate-200 group">
-                        <div class="flex items-center gap-2">
-                            <div class="w-6 h-6 rounded-full bg-gradient-to-br from-gray-300 to-gray-500 shadow-sm"></div>
-                            <span>เฟืองเล็ก (12T)</span>
-                        </div>
-                        <span class="text-[10px] text-slate-400 font-mono">High RPM</span>
-                    </button>
-                    <button onclick="addGear('medium')" class="btn-tool bg-white hover:bg-slate-50 text-slate-700 border-slate-200 group">
-                         <div class="flex items-center gap-2">
-                            <div class="w-7 h-7 rounded-full bg-gradient-to-br from-gray-300 to-gray-500 shadow-sm"></div>
-                            <span>เฟืองกลาง (24T)</span>
-                        </div>
-                        <span class="text-[10px] text-slate-400 font-mono">Balanced</span>
-                    </button>
-                    <button onclick="addGear('large')" class="btn-tool bg-white hover:bg-slate-50 text-slate-700 border-slate-200 group">
-                         <div class="flex items-center gap-2">
-                            <div class="w-8 h-8 rounded-full bg-gradient-to-br from-gray-300 to-gray-500 shadow-sm"></div>
-                            <span>เฟืองใหญ่ (48T)</span>
-                        </div>
-                        <span class="text-[10px] text-slate-400 font-mono">High Torque</span>
-                    </button>
-                </div>
+        <!-- Sidebar Navigation -->
+        <div class="md:w-1/4">
+            <div class="bg-white rounded-lg shadow p-4 sticky top-24">
+                <h2 class="font-bold text-lg mb-4 text-blue-600 border-b pb-2">หัวข้อการเรียนรู้</h2>
+                <ul class="space-y-2">
+                    <li><button onclick="openTab('intro')" class="w-full text-left px-3 py-2 rounded hover:bg-blue-50 text-gray-700 font-medium transition tab-btn active bg-blue-100 text-blue-700" id="btn-intro">1. แนะนำข้อมูลจำลอง</button></li>
+                    <li><button onclick="openTab('loc-iloc')" class="w-full text-left px-3 py-2 rounded hover:bg-blue-50 text-gray-700 font-medium transition tab-btn" id="btn-loc-iloc">2. การเลือกข้อมูล (loc, iloc)</button></li>
+                    <li><button onclick="openTab('cleaning')" class="w-full text-left px-3 py-2 rounded hover:bg-blue-50 text-gray-700 font-medium transition tab-btn" id="btn-cleaning">3. การจัดการข้อมูล (Cleaning)</button></li>
+                    <li><button onclick="openTab('filtering')" class="w-full text-left px-3 py-2 rounded hover:bg-blue-50 text-gray-700 font-medium transition tab-btn" id="btn-filtering">4. การกรองและเรียงลำดับ</button></li>
+                    <li><button onclick="openTab('groupby')" class="w-full text-left px-3 py-2 rounded hover:bg-blue-50 text-gray-700 font-medium transition tab-btn" id="btn-groupby">5. การจัดกลุ่มและรวมตาราง</button></li>
+                </ul>
             </div>
+        </div>
 
-            <!-- Context Actions (Dynamic) -->
-            <div class="p-4 bg-slate-50 flex-1">
-                <h2 class="font-bold text-slate-700 mb-3 text-xs uppercase tracking-widest">
-                    <i class="fa-solid fa-sliders mr-1"></i> Inspector
-                </h2>
+        <!-- Main Content Area -->
+        <div class="md:w-3/4 bg-white rounded-lg shadow-lg p-6 min-h-[80vh]">
+            
+            <!-- Tab 1: Intro -->
+            <div id="intro" class="tab-content active">
+                <h1 class="text-3xl font-bold mb-4 text-gray-900">แนะนำชุดข้อมูลเซ็นเซอร์สิ่งแวดล้อม</h1>
+                <p class="mb-4">ในบทเรียนนี้ เราจะใช้ไลบรารี <strong>Pandas</strong> เพื่อจัดการข้อมูลที่ได้จากเซ็นเซอร์ต่างๆ ได้แก่:</p>
+                <ul class="list-disc pl-6 mb-6 space-y-1 text-gray-700">
+                    <li><strong>DHT11:</strong> เซ็นเซอร์วัดอุณหภูมิ (Temperature) และความชื้น (Humidity)</li>
+                    <li><strong>AQI:</strong> ดัชนีคุณภาพอากาศ (Air Quality Index)</li>
+                    <li><strong>CO2:</strong> ปริมาณคาร์บอนไดออกไซด์ (Carbon Dioxide)</li>
+                    <li><strong>PM2.5 / PM1.0:</strong> ฝุ่นละอองขนาดเล็ก (Particulate Matter)</li>
+                </ul>
                 
-                <div id="selectionPanel" class="hidden">
-                    <div class="bg-white p-4 rounded-xl border shadow-sm mb-4">
-                        <div class="flex justify-between items-start mb-4">
-                             <div>
-                                <h3 class="font-bold text-slate-800 text-sm">Selected Gear</h3>
-                                <p id="selectedGearType" class="text-xs text-slate-500">TYPE-A 12T</p>
-                             </div>
-                             <div class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></div>
-                        </div>
-                        
-                        <!-- Toggle Driver -->
-                        <div class="mb-4">
-                            <label class="flex items-center justify-between cursor-pointer group p-2 hover:bg-slate-50 rounded-lg transition border border-transparent hover:border-slate-100">
-                                <div class="flex items-center gap-2">
-                                    <div class="bg-yellow-100 text-yellow-600 p-1.5 rounded">
-                                        <i class="fa-solid fa-bolt text-xs"></i>
-                                    </div>
-                                    <span class="text-sm font-medium text-slate-700">Motor Drive</span>
-                                </div>
-                                <div class="relative inline-block w-9 align-middle select-none transition duration-200 ease-in">
-                                    <input type="checkbox" id="driverToggle" class="toggle-checkbox absolute block w-4 h-4 rounded-full bg-white border-2 appearance-none cursor-pointer border-slate-300"/>
-                                    <label for="driverToggle" class="toggle-label block overflow-hidden h-4 rounded-full bg-slate-200 cursor-pointer"></label>
-                                </div>
-                            </label>
-                        </div>
+                <h3 class="text-xl font-semibold mb-2">การสร้าง DataFrame จำลอง</h3>
+                <p class="mb-2">เริ่มต้นเราจะใช้ Pandas สร้างข้อมูลจำลอง (Mock Data) ขึ้นมาเพื่อใช้ในการเรียนรู้</p>
+                <pre><code class="language-python">import pandas as pd
+import numpy as np
 
-                        <!-- Toggle Pin -->
-                        <div class="mb-2">
-                             <label class="flex items-center justify-between cursor-pointer group p-2 hover:bg-slate-50 rounded-lg transition border border-transparent hover:border-slate-100">
-                                <div class="flex items-center gap-2">
-                                    <div class="bg-red-100 text-red-600 p-1.5 rounded">
-                                        <i class="fa-solid fa-thumbtack text-xs"></i>
-                                    </div>
-                                    <span class="text-sm font-medium text-slate-700">Lock Position</span>
-                                </div>
-                                <button id="pinBtn" class="text-xs font-bold text-slate-500 hover:text-red-500 transition">
-                                    UNLOCK
-                                </button>
-                            </label>
-                        </div>
+# สร้างข้อมูลจำลอง
+data = {
+    'Timestamp': pd.date_range(start='2026-07-21 08:00', periods=6, freq='h'),
+    'Location': ['Room_A', 'Room_A', 'Room_B', 'Room_B', 'Room_A', 'Room_B'],
+    'Temp_C': [25.5, 26.0, 24.5, np.nan, 26.2, 25.0],  # มีค่าสูญหาย
+    'Humidity': [55, 52, 60, 58, 50, 59],
+    'AQI': [45, 50, 120, 115, 60, 100],
+    'CO2_ppm': [400, 420, 800, 780, np.nan, 750],      # มีค่าสูญหาย
+    'PM2_5': [12.5, 15.0, 45.2, 42.0, 18.5, 38.0],
+    'PM1_0': [8.0, 10.0, 30.5, 28.0, 12.0, 25.0]
+}
+
+df = pd.DataFrame(data)
+print(df)</code></pre>
+                
+                <h3 class="text-xl font-semibold mt-6 mb-2">ผลลัพธ์ (Output):</h3>
+                <div class="code-output">            Timestamp Location  Temp_C  Humidity  AQI  CO2_ppm  PM2_5  PM1_0
+0 2026-07-21 08:00:00   Room_A    25.5        55   45    400.0   12.5    8.0
+1 2026-07-21 09:00:00   Room_A    26.0        52   50    420.0   15.0   10.0
+2 2026-07-21 10:00:00   Room_B    24.5        60  120    800.0   45.2   30.5
+3 2026-07-21 11:00:00   Room_B     NaN        58  115    780.0   42.0   28.0
+4 2026-07-21 12:00:00   Room_A    26.2        50   60      NaN   18.5   12.0
+5 2026-07-21 13:00:00   Room_B    25.0        59  100    750.0   38.0   25.0</div>
+            </div>
+
+            <!-- Tab 2: Loc / iLoc -->
+            <div id="loc-iloc" class="tab-content">
+                <h1 class="text-3xl font-bold mb-4 text-gray-900">การเลือกข้อมูล (Data Selection)</h1>
+                <p class="mb-4">Pandas มีเครื่องมือหลัก 2 ตัวในการเข้าถึงและเลือกข้อมูล คือ <code>loc</code> และ <code>iloc</code></p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div class="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                        <h3 class="font-bold text-blue-800 mb-2">1. loc (Label-based)</h3>
+                        <p class="text-sm mb-2 text-gray-700">เลือกข้อมูลโดยใช้ <strong>ชื่อ (Label)</strong> ของ Index (แถว) และ Column</p>
+                        <code class="text-sm bg-gray-200 px-1 rounded">df.loc[row_label, column_label]</code>
                     </div>
-
-                    <button onclick="deleteSelectedGear()" class="w-full py-2.5 bg-white hover:bg-red-50 text-red-500 hover:text-red-600 border border-slate-200 hover:border-red-200 rounded-lg text-sm transition font-medium flex items-center justify-center gap-2 shadow-sm">
-                        <i class="fa-regular fa-trash-can"></i> Remove Component
-                    </button>
+                    <div class="bg-green-50 p-4 rounded-lg border border-green-200">
+                        <h3 class="font-bold text-green-800 mb-2">2. iloc (Integer/Position-based)</h3>
+                        <p class="text-sm mb-2 text-gray-700">เลือกข้อมูลโดยใช้ <strong>ตำแหน่ง (Index number)</strong> เริ่มจาก 0</p>
+                        <code class="text-sm bg-gray-200 px-1 rounded">df.iloc[row_index, column_index]</code>
+                    </div>
                 </div>
 
-                <div id="noSelectionMsg" class="text-center text-slate-400 py-12 flex flex-col items-center">
-                    <div class="w-16 h-16 bg-slate-200 rounded-full flex items-center justify-center mb-3">
-                         <i class="fa-solid fa-arrow-pointer text-2xl opacity-40"></i>
-                    </div>
-                    <p class="text-sm font-medium">No Selection</p>
-                    <p class="text-xs opacity-70 mt-1">Select a gear to edit properties</p>
+                <h3 class="text-xl font-semibold mb-2">ตัวอย่างการใช้ loc</h3>
+                <pre><code class="language-python"># เลือกข้อมูลแถวที่ 0 ถึง 2 และเลือกเฉพาะคอลัมน์ AQI และ CO2_ppm
+subset_loc = df.loc[0:2, ['AQI', 'CO2_ppm']]
+print(subset_loc)</code></pre>
+                <div class="code-output mt-2 mb-6">   AQI  CO2_ppm
+0   45    400.0
+1   50    420.0
+2  120    800.0</div>
+
+                <h3 class="text-xl font-semibold mb-2">ตัวอย่างการใช้ iloc</h3>
+                <pre><code class="language-python"># เลือกข้อมูลแถวตำแหน่งที่ 0 ถึง 2 (ไม่รวมแถวที่ 3) และคอลัมน์ตำแหน่งที่ 4 และ 5
+subset_iloc = df.iloc[0:3, 4:6]
+print(subset_iloc)</code></pre>
+                <div class="code-output mt-2">   AQI  CO2_ppm
+0   45    400.0
+1   50    420.0
+2  120    800.0</div>
+                <div class="bg-yellow-50 p-4 rounded-lg mt-4 text-sm text-yellow-800 border border-yellow-200">
+                    <strong>ข้อควรระวัง:</strong> การสไลซ์ (Slicing) แบบ <code>loc[0:2]</code> จะรวมแถวที่ 2 ด้วย (รวมตัวสุดท้าย) แต่ <code>iloc[0:3]</code> จะไม่รวมแถวที่ 3 (ไม่รวมตัวสุดท้าย เหมือน List ใน Python ปกติ)
                 </div>
             </div>
 
-            <div class="p-4 border-t bg-white">
-                <button onclick="resetBoard()" class="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-sm font-medium transition">
-                    Reset Workspace
-                </button>
-            </div>
-        </aside>
+            <!-- Tab 3: Data Cleaning -->
+            <div id="cleaning" class="tab-content">
+                <h1 class="text-3xl font-bold mb-4 text-gray-900">การจัดการและทำความสะอาดข้อมูล (Data Cleaning)</h1>
+                <p class="mb-4">ข้อมูลจากเซ็นเซอร์มักจะมีปัญหา เช่น ขาดหาย (Missing Data) หรือเป็น <code>NaN</code> (Not a Number) การจัดการข้อมูลเหล่านี้มีความสำคัญมาก</p>
 
-        <!-- Canvas Area -->
-        <main class="flex-1 relative bg-[#eef2f6] flex items-center justify-center overflow-hidden">
-            <!-- Blueprint Grid -->
-            <div class="absolute inset-0 opacity-[0.08] pointer-events-none" 
-                 style="background-image: 
-                    linear-gradient(#475569 1px, transparent 1px), 
-                    linear-gradient(90deg, #475569 1px, transparent 1px); 
-                    background-size: 40px 40px;">
-            </div>
-            <div class="absolute inset-0 opacity-[0.05] pointer-events-none" 
-                 style="background-image: 
-                    linear-gradient(#475569 0.5px, transparent 0.5px), 
-                    linear-gradient(90deg, #475569 0.5px, transparent 0.5px); 
-                    background-size: 10px 10px;">
+                <h3 class="text-xl font-semibold mb-2 mt-6">1. การตรวจสอบข้อมูลสูญหาย</h3>
+                <pre><code class="language-python"># ตรวจสอบว่าคอลัมน์ใดมีค่าว่างบ้าง และมีกี่ค่า
+print(df.isnull().sum())</code></pre>
+                <div class="code-output mt-2 mb-6">Timestamp    0
+Location     0
+Temp_C       1  # พบค่าว่าง 1 ค่าในอุณหภูมิ
+Humidity     0
+AQI          0
+CO2_ppm      1  # พบค่าว่าง 1 ค่าใน CO2
+PM2_5        0
+PM1_0        0
+dtype: int64</div>
+
+                <h3 class="text-xl font-semibold mb-2">2. การลบทิ้ง (Dropping)</h3>
+                <p class="mb-2 text-sm text-gray-700">หากข้อมูลที่หายไปมีน้อย หรือไม่สำคัญ เราสามารถลบแถวนั้นทิ้งได้เลยโดยใช้ <code>dropna()</code></p>
+                <pre><code class="language-python"># ลบแถวที่มีค่า NaN ปรากฏอยู่ทิ้งไป
+df_dropped = df.dropna()
+print(df_dropped)</code></pre>
+
+                <h3 class="text-xl font-semibold mb-2 mt-6">3. การเติมค่า (Filling / Imputation)</h3>
+                <p class="mb-2 text-sm text-gray-700">ในงานเซ็นเซอร์ นิยมเติมค่าที่หายไปด้วยค่าเฉลี่ย (Mean) หรือค่าก่อนหน้า (Forward Fill) โดยใช้ <code>fillna()</code></p>
+                <pre><code class="language-python"># สร้างสำเนาเพื่อไม่ให้กระทบข้อมูลเดิม
+df_filled = df.copy()
+
+# เติมค่าว่างใน Temp_C ด้วยค่าเฉลี่ยอุณหภูมิทั้งหมด
+temp_mean = df_filled['Temp_C'].mean()
+df_filled['Temp_C'] = df_filled['Temp_C'].fillna(temp_mean)
+
+# เติมค่าว่างใน CO2_ppm ด้วยค่าคงที่ หรือค่าก่อนหน้า
+# ในที่นี้เติมด้วยค่าก่อนหน้า (ffill = forward fill)
+df_filled['CO2_ppm'] = df_filled['CO2_ppm'].ffill()
+
+print(df_filled[['Temp_C', 'CO2_ppm']])</code></pre>
+                <div class="code-output mt-2 mb-2">   Temp_C  CO2_ppm
+0   25.50    400.0
+1   26.00    420.0
+2   24.50    800.0
+3   25.44    780.0  <- เติมด้วยค่าเฉลี่ย (25.44)
+4   26.20    780.0  <- เติมด้วยค่าก่อนหน้า (780.0 จากแถว 3)
+5   25.00    750.0</div>
             </div>
 
-            <canvas id="simulationCanvas" class="shadow-2xl shadow-slate-300/50 rounded-xl"></canvas>
-            
-            <!-- HUD -->
-            <div class="absolute bottom-6 right-6 flex flex-col gap-2 items-end pointer-events-none">
-                 <div id="debugInfo" class="bg-white/90 backdrop-blur px-4 py-2 rounded-lg shadow-lg border border-slate-200 text-xs font-mono text-slate-600 text-right">
-                     <span class="block font-bold text-slate-800">SIMULATION ACTIVE</span>
-                     <span id="rpmDisplay">Physics: Real-time</span>
-                 </div>
+            <!-- Tab 4: Filtering & Sorting -->
+            <div id="filtering" class="tab-content">
+                <h1 class="text-3xl font-bold mb-4 text-gray-900">การกรองและการเรียงลำดับ</h1>
+
+                <h3 class="text-xl font-semibold mb-2">1. การกรองข้อมูล (Filtering)</h3>
+                <p class="mb-2 text-sm text-gray-700">ใช้เงื่อนไขทางตรรกะ (Boolean Indexing) ในการดึงเฉพาะข้อมูลที่สนใจ เช่น หาช่วงเวลาที่ค่าฝุ่นเกินมาตรฐาน</p>
+                <pre><code class="language-python"># กรองหาแถวที่ค่า PM2.5 มากกว่า 35.0 (ค่ามาตรฐาน)
+high_pm25 = df_filled[df_filled['PM2_5'] > 35.0]
+print(high_pm25[['Timestamp', 'Location', 'PM2_5', 'AQI']])</code></pre>
+                <div class="code-output mt-2 mb-6">            Timestamp Location  PM2_5  AQI
+2 2026-07-21 10:00:00   Room_B   45.2  120
+3 2026-07-21 11:00:00   Room_B   42.0  115
+5 2026-07-21 13:00:00   Room_B   38.0  100</div>
+
+                <p class="mb-2 text-sm text-gray-700">การใช้หลายเงื่อนไข: ใช้ <code>&</code> (และ), <code>|</code> (หรือ) พร้อมใส่วงเล็บให้แต่ละเงื่อนไข</p>
+                <pre><code class="language-python"># กรองหา Room_A ที่อุณหภูมิมากกว่า 25.5
+roomA_hot = df_filled[(df_filled['Location'] == 'Room_A') & (df_filled['Temp_C'] > 25.5)]
+print(roomA_hot[['Location', 'Temp_C']])</code></pre>
+
+                <h3 class="text-xl font-semibold mb-2 mt-8">2. การเรียงลำดับ (Sorting)</h3>
+                <p class="mb-2 text-sm text-gray-700">ใช้ <code>sort_values()</code> เพื่อเรียงข้อมูล</p>
+                <pre><code class="language-python"># เรียงข้อมูลตามค่า AQI จากมากไปน้อย (Descending)
+sorted_df = df_filled.sort_values(by='AQI', ascending=False)
+print(sorted_df[['Timestamp', 'Location', 'AQI']])</code></pre>
+                <div class="code-output mt-2 mb-2">            Timestamp Location  AQI
+2 2026-07-21 10:00:00   Room_B  120
+3 2026-07-21 11:00:00   Room_B  115
+5 2026-07-21 13:00:00   Room_B  100
+4 2026-07-21 12:00:00   Room_A   60
+1 2026-07-21 09:00:00   Room_A   50
+0 2026-07-21 08:00:00   Room_A   45</div>
             </div>
-        </main>
+
+            <!-- Tab 5: GroupBy & Merge -->
+            <div id="groupby" class="tab-content">
+                <h1 class="text-3xl font-bold mb-4 text-gray-900">การจัดกลุ่มและรวมข้อมูล (GroupBy & Merge)</h1>
+
+                <h3 class="text-xl font-semibold mb-2">1. การจัดกลุ่มและหาผลรวม/ค่าเฉลี่ย (GroupBy)</h3>
+                <p class="mb-2 text-sm text-gray-700">มีประโยชน์มากเมื่อต้องการสรุปข้อมูลของแต่ละห้อง หรือแต่ละวัน ใช้ <code>groupby()</code></p>
+                <pre><code class="language-python"># สรุปค่าเฉลี่ยของทุกเซ็นเซอร์ แยกตาม Location (ห้อง)
+# เลือกเฉพาะคอลัมน์ที่เป็นตัวเลขเพื่อหาค่าเฉลี่ย
+numeric_cols = ['Temp_C', 'Humidity', 'AQI', 'CO2_ppm', 'PM2_5', 'PM1_0']
+summary_by_room = df_filled.groupby('Location')[numeric_cols].mean()
+print(summary_by_room)</code></pre>
+                <div class="code-output mt-2 mb-8">             Temp_C   Humidity         AQI     CO2_ppm      PM2_5      PM1_0
+Location                                                                    
+Room_A    25.900000  52.333333   51.666667  533.333333  15.333333  10.000000
+Room_B    24.980000  59.000000  111.666667  776.666667  41.733333  27.833333</div>
+
+
+                <h3 class="text-xl font-semibold mb-2">2. การเชื่อมต่อและรวมตาราง (Merge / Join)</h3>
+                <p class="mb-2 text-sm text-gray-700">สมมติว่าเรามีข้อมูลรายละเอียดของห้องอยู่ในอีกตารางหนึ่ง เราสามารถรวมข้อมูลเข้าด้วยกันได้โดยใช้ <code>pd.merge()</code></p>
+                <pre><code class="language-python"># สร้างตารางข้อมูลห้อง (DataFrame ที่ 2)
+room_info = pd.DataFrame({
+    'Location': ['Room_A', 'Room_B', 'Room_C'],
+    'Area_sqm': [25, 40, 30],
+    'Floor': [1, 2, 1]
+})
+
+print(room_info)</code></pre>
+                <div class="code-output mt-2 mb-4">  Location  Area_sqm  Floor
+0   Room_A        25      1
+1   Room_B        40      2
+2   Room_C        30      1</div>
+
+                <pre><code class="language-python"># ทำการรวมตาราง (Merge) โดยใช้คอลัมน์ 'Location' เป็นกุญแจหลัก (Key)
+# ใช้ how='inner' เพื่อเอาเฉพาะ Location ที่มีในทั้ง 2 ตาราง
+merged_df = pd.merge(summary_by_room, room_info, on='Location', how='inner')
+print(merged_df[['Location', 'Floor', 'Area_sqm', 'AQI', 'PM2_5']])</code></pre>
+                <div class="code-output mt-2 mb-2">  Location  Floor  Area_sqm         AQI      PM2_5
+0   Room_A      1        25   51.666667  15.333333
+1   Room_B      2        40  111.666667  41.733333</div>
+                
+                <p class="mt-4 text-gray-700 text-sm">การใช้ <code>pd.merge()</code> จะคล้ายกับการทำ JOIN ในระบบฐานข้อมูล SQL ซึ่งมีทั้ง Inner, Left, Right และ Outer Join</p>
+            </div>
+
+        </div>
     </div>
 
-    <style>
-        .toggle-checkbox:checked { right: 0; border-color: #eab308; }
-        .toggle-checkbox:checked + .toggle-label { background-color: #eab308; }
-        .toggle-checkbox { right: 0; transition: all 0.2s ease-in-out;} 
-        .toggle-label { width: 32px; }
-    </style>
-
+    <!-- Scripts for UI logic -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
     <script>
-        const canvas = document.getElementById('simulationCanvas');
-        const ctx = canvas.getContext('2d');
-        const debugInfo = document.getElementById('rpmDisplay');
-        
-        let gears = [];
-        let selectedGear = null;
-        let draggingGear = null;
-        let dragOffsetX = 0;
-        let dragOffsetY = 0;
-        
-        // --- Config ---
-        const MODULE = 3; // Increased module for clearer visuals
-        const GEAR_CONFIG = {
-            small: { teeth: 12, typeName: 'Pinion (12T)' },
-            medium: { teeth: 24, typeName: 'Standard (24T)' },
-            large: { teeth: 36, typeName: 'Drive (36T)' } // Changed to 36 for better screen fit
-        };
-
-        class Gear {
-            constructor(x, y, type) {
-                this.x = x;
-                this.y = y;
-                this.type = type;
-                this.teeth = GEAR_CONFIG[type].teeth;
-                // Pitch Radius = (Module * Teeth) / 2
-                this.radius = (MODULE * this.teeth) / 2 * 2.5; // Adjusted scale multiplier
-                this.pitchRadius = this.radius;
-                
-                this.angle = 0;
-                this.speed = 0; 
-                this.isDriver = false;
-                this.isPinned = false; 
-                this.id = Math.random().toString(36).substr(2, 9);
-                this.baseSpeed = 0.015; 
-            }
-
-            draw() {
-                ctx.save();
-                ctx.translate(this.x, this.y);
-                ctx.rotate(this.angle);
-
-                const N = this.teeth;
-                // Engineering Gear Parameters
-                const moduleRaw = this.pitchRadius / (N/2); // Effective visual module
-                const addendum = moduleRaw * 0.4; // Shortened for visual appeal
-                const dedendum = moduleRaw * 0.5;
-                const outsideRadius = this.pitchRadius + addendum;
-                const rootRadius = this.pitchRadius - dedendum;
-
-                // --- 1. Realistic Metallic Body (Gradient) ---
-                const gradient = ctx.createRadialGradient(0, 0, rootRadius * 0.2, 0, 0, outsideRadius);
-                if (this.isDriver) {
-                    // Brass/Gold Material
-                    gradient.addColorStop(0, '#fef9c3'); // Light Center
-                    gradient.addColorStop(0.5, '#eab308'); // Main Gold
-                    gradient.addColorStop(0.9, '#a16207'); // Dark Edge
-                    gradient.addColorStop(1, '#713f12'); // Rim
-                } else {
-                    // Steel/Silver Material
-                    gradient.addColorStop(0, '#f8fafc'); // Light Center
-                    gradient.addColorStop(0.5, '#cbd5e1'); // Main Steel
-                    gradient.addColorStop(0.9, '#64748b'); // Dark Edge
-                    gradient.addColorStop(1, '#334155'); // Rim
-                }
-
-                ctx.fillStyle = gradient;
-                
-                // Drop Shadow for 3D depth
-                if (this === selectedGear) {
-                    ctx.shadowColor = 'rgba(59, 130, 246, 0.6)';
-                    ctx.shadowBlur = 25;
-                } else {
-                    ctx.shadowColor = 'rgba(0,0,0,0.2)';
-                    ctx.shadowBlur = 10;
-                    ctx.shadowOffsetY = 5;
-                }
-
-                // --- 2. Involute Teeth Draw ---
-                ctx.beginPath();
-                const step = (Math.PI * 2) / N;
-                
-                for (let i = 0; i < N; i++) {
-                    const theta = i * step;
-                    
-                    // Tooth parameters (simplified involute approx using curves)
-                    // We draw half a tooth, then the other half
-                    const toothWidth = step * 0.48; // slightly less than half for backlash
-                    
-                    const rBase = rootRadius;
-                    const rPitch = this.pitchRadius;
-                    const rTip = outsideRadius;
-
-                    // Angle offsets
-                    const aStart = theta - toothWidth/2;
-                    const aEnd = theta + toothWidth/2;
-                    
-                    // Coordinates
-                    // 1. Root
-                    if (i===0) ctx.moveTo(Math.cos(aStart - step*0.2) * rBase, Math.sin(aStart - step*0.2) * rBase);
-                    else ctx.lineTo(Math.cos(aStart - step*0.2) * rBase, Math.sin(aStart - step*0.2) * rBase);
-
-                    // 2. Base Curve up to Pitch
-                    // ctx.lineTo(Math.cos(aStart) * rPitch, Math.sin(aStart) * rPitch);
-                    
-                    // 3. Involute Curve to Tip (Approximated with Bezier)
-                    // Control points for smooth curve
-                    const cp1x = Math.cos(aStart) * rPitch;
-                    const cp1y = Math.sin(aStart) * rPitch;
-                    const cp2x = Math.cos(aStart + toothWidth*0.1) * rTip;
-                    const cp2y = Math.sin(aStart + toothWidth*0.1) * rTip;
-                    const tip1x = Math.cos(aStart + toothWidth*0.2) * rTip;
-                    const tip1y = Math.sin(aStart + toothWidth*0.2) * rTip;
-
-                    ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, tip1x, tip1y);
-
-                    // 4. Tip Flat
-                    const tip2x = Math.cos(aEnd - toothWidth*0.2) * rTip;
-                    const tip2y = Math.sin(aEnd - toothWidth*0.2) * rTip;
-                    ctx.lineTo(tip2x, tip2y);
-
-                    // 5. Curve down to root
-                    const cp3x = Math.cos(aEnd - toothWidth*0.1) * rTip;
-                    const cp3y = Math.sin(aEnd - toothWidth*0.1) * rTip;
-                    const cp4x = Math.cos(aEnd) * rPitch;
-                    const cp4y = Math.sin(aEnd) * rPitch;
-                    const rootEndx = Math.cos(aEnd + step*0.2) * rBase;
-                    const rootEndy = Math.sin(aEnd + step*0.2) * rBase;
-
-                    ctx.bezierCurveTo(cp3x, cp3y, cp4x, cp4y, rootEndx, rootEndy);
-                }
-
-                ctx.closePath();
-                ctx.fill();
-
-                // Inner rim stroke for definition
-                ctx.strokeStyle = this.isDriver ? '#b45309' : '#475569';
-                ctx.lineWidth = 1;
-                ctx.stroke();
-
-                // Reset Shadow for inner details
-                ctx.shadowColor = 'transparent';
-                ctx.shadowBlur = 0;
-                ctx.shadowOffsetY = 0;
-
-                // --- 3. Cutouts / Spokes (Using Destination Out) ---
-                // This creates "holes" in the gear seeing through to the background
-                ctx.globalCompositeOperation = 'destination-out';
-                
-                // Central Bore
-                ctx.beginPath();
-                ctx.arc(0, 0, this.pitchRadius * 0.15, 0, Math.PI*2);
-                ctx.fill();
-
-                // Spokes Pattern
-                if (this.teeth > 12) {
-                    const holeCount = this.teeth >= 36 ? 5 : 4;
-                    const startR = this.pitchRadius * 0.3;
-                    const endR = this.pitchRadius * 0.65;
-                    const anglePerHole = (Math.PI * 2) / holeCount;
-                    const holeWidth = anglePerHole * 0.6; // 60% of slice
-
-                    for(let h=0; h<holeCount; h++) {
-                        const hTheta = h * anglePerHole;
-                        ctx.beginPath();
-                        // Draw "Kidney" shape
-                        // Outer Arc
-                        ctx.arc(0, 0, endR, hTheta - holeWidth/2, hTheta + holeWidth/2);
-                        // Inner Arc (Reverse)
-                        ctx.arc(0, 0, startR, hTheta + holeWidth/2, hTheta - holeWidth/2, true);
-                        ctx.closePath();
-                        ctx.fill();
-                    }
-                }
-                
-                ctx.globalCompositeOperation = 'source-over';
-
-                // --- 4. Inner Decoration (Bevels on holes) ---
-                // Re-draw stroke around holes to fake 3D chamfer
-                ctx.strokeStyle = 'rgba(255,255,255,0.3)';
-                ctx.lineWidth = 2;
-                 if (this.teeth > 12) {
-                    const holeCount = this.teeth >= 36 ? 5 : 4;
-                    const startR = this.pitchRadius * 0.3;
-                    const endR = this.pitchRadius * 0.65;
-                    const anglePerHole = (Math.PI * 2) / holeCount;
-                    const holeWidth = anglePerHole * 0.6; 
-                    for(let h=0; h<holeCount; h++) {
-                        const hTheta = h * anglePerHole;
-                        ctx.beginPath();
-                        ctx.arc(0, 0, endR, hTheta - holeWidth/2, hTheta + holeWidth/2);
-                        ctx.arc(0, 0, startR, hTheta + holeWidth/2, hTheta - holeWidth/2, true);
-                        ctx.closePath();
-                        ctx.stroke();
-                    }
-                }
-
-                // --- 5. Pin / Shaft Assembly ---
-                ctx.rotate(-this.angle); // Static Shaft
-                
-                // Shaft Shadow
-                ctx.beginPath();
-                ctx.arc(2, 2, this.pitchRadius * 0.12, 0, Math.PI*2);
-                ctx.fillStyle = 'rgba(0,0,0,0.3)';
-                ctx.fill();
-
-                // Shaft Body
-                ctx.beginPath();
-                ctx.arc(0, 0, this.pitchRadius * 0.12, 0, Math.PI*2);
-                const pinGrad = ctx.createRadialGradient(-3, -3, 2, 0, 0, 15);
-                pinGrad.addColorStop(0, '#f1f5f9');
-                pinGrad.addColorStop(1, '#64748b');
-                ctx.fillStyle = pinGrad;
-                ctx.fill();
-                ctx.strokeStyle = '#334155';
-                ctx.lineWidth = 1;
-                ctx.stroke();
-
-                // Locking Mechanism (Nut/Bolt) if pinned
-                if (this.isPinned) {
-                    ctx.beginPath();
-                    // Hex shape
-                    for (let s = 0; s < 6; s++) {
-                        const sa = s * Math.PI / 3;
-                        const rHex = 8;
-                        if(s===0) ctx.moveTo(Math.cos(sa)*rHex, Math.sin(sa)*rHex);
-                        else ctx.lineTo(Math.cos(sa)*rHex, Math.sin(sa)*rHex);
-                    }
-                    ctx.closePath();
-                    ctx.fillStyle = '#475569';
-                    ctx.fill();
-                    
-                    // Inner Circle
-                    ctx.beginPath();
-                    ctx.arc(0,0, 4, 0, Math.PI*2);
-                    ctx.fillStyle = '#94a3b8';
-                    ctx.fill();
-                } else {
-                    // Keyway for free rotation
-                    ctx.fillStyle = 'rgba(0,0,0,0.5)';
-                    ctx.fillRect(-2, -8, 4, 16);
-                }
-
-                // Highlight Selection
-                if (this === selectedGear) {
-                    ctx.beginPath();
-                    ctx.arc(0, 0, outsideRadius + 10, 0, Math.PI*2);
-                    ctx.strokeStyle = '#3b82f6';
-                    ctx.lineWidth = 2;
-                    ctx.setLineDash([6, 4]);
-                    ctx.stroke();
-                    ctx.setLineDash([]);
-                }
-
-                ctx.restore();
-            }
-
-            update() {
-                if(this.isDriver) {
-                    this.angle += this.baseSpeed;
-                }
-            }
-        }
-
-        // --- System Functions ---
-
-        function resizeCanvas() {
-            canvas.width = canvas.parentElement.clientWidth;
-            canvas.height = canvas.parentElement.clientHeight;
-        }
-        window.addEventListener('resize', resizeCanvas);
-        resizeCanvas();
-
-        function addGear(type) {
-            const x = canvas.width / 2 + (Math.random() - 0.5) * 60;
-            const y = canvas.height / 2 + (Math.random() - 0.5) * 60;
-            const newGear = new Gear(x, y, type);
-            
-            if (gears.length === 0) {
-                newGear.isDriver = true;
-                newGear.isPinned = true;
-            }
-            
-            gears.push(newGear);
-            selectGear(newGear);
-        }
-
-        function deleteSelectedGear() {
-            if (selectedGear) {
-                gears = gears.filter(g => g !== selectedGear);
-                selectedGear = null;
-                updateUI();
-            }
-        }
-
-        function resetBoard() {
-            gears = [];
-            selectedGear = null;
-            updateUI();
-        }
-
-        function selectGear(gear) {
-            selectedGear = gear;
-            updateUI();
-        }
-
-        function updateUI() {
-            const panel = document.getElementById('selectionPanel');
-            const noMsg = document.getElementById('noSelectionMsg');
-            
-            if (selectedGear) {
-                panel.classList.remove('hidden');
-                noMsg.classList.add('hidden');
-                document.getElementById('selectedGearType').innerText = GEAR_CONFIG[selectedGear.type].typeName;
-                
-                const driverCheck = document.getElementById('driverToggle');
-                driverCheck.checked = selectedGear.isDriver;
-                driverCheck.onclick = () => {
-                    selectedGear.isDriver = driverCheck.checked;
-                    selectedGear.isPinned = true; // Drivers are usually pinned motors
-                    updateUI();
-                };
-
-                const pinBtn = document.getElementById('pinBtn');
-                updatePinButton(pinBtn, selectedGear.isPinned);
-                pinBtn.onclick = () => {
-                    selectedGear.isPinned = !selectedGear.isPinned;
-                    updatePinButton(pinBtn, selectedGear.isPinned);
-                };
-
-            } else {
-                panel.classList.add('hidden');
-                noMsg.classList.remove('hidden');
-            }
-        }
-
-        function updatePinButton(btn, isPinned) {
-            if (isPinned) {
-                btn.innerHTML = '<i class="fa-solid fa-lock"></i> LOCKED';
-                btn.className = "text-xs font-bold text-red-500 hover:text-red-600 transition";
-            } else {
-                btn.innerHTML = '<i class="fa-solid fa-lock-open"></i> FREE';
-                btn.className = "text-xs font-bold text-green-500 hover:text-green-600 transition";
-            }
-        }
-
-        // --- Physics Engine (Maintained Realism Logic) ---
-
-        function calculatePhysics() {
-            // 1. Reset non-drivers
-            gears.forEach(g => {
-                if (!g.isDriver) {
-                    g.speed = 0;
-                }
+        function openTab(tabId) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
             });
+            // Show selected tab
+            document.getElementById(tabId).classList.add('active');
 
-            // 2. Propagate Motion
-            let queue = gears.filter(g => g.isDriver);
-            let visited = new Set();
-            queue.forEach(g => visited.add(g.id));
-
-            while (queue.length > 0) {
-                const current = queue.shift();
-
-                gears.forEach(target => {
-                    if (current.id === target.id) return;
-
-                    const dx = target.x - current.x;
-                    const dy = target.y - current.y;
-                    const dist = Math.sqrt(dx * dx + dy * dy);
-                    const touchDist = current.pitchRadius + target.pitchRadius;
-                    
-                    // Mesh tolerance adjusted for new visual module
-                    // Allow some depth for tooth engagement
-                    const engagementDepth = 15; 
-
-                    if (dist < touchDist + 2 && dist > touchDist - engagementDepth) {
-                        if (!visited.has(target.id)) {
-                            
-                            // Phase Locking Logic
-                            const contactAngle = Math.atan2(dy, dx); 
-                            const driverPhaseAtContact = current.angle - contactAngle;
-                            const ratio = current.teeth / target.teeth;
-                            
-                            // Visual offset for perfect tooth meshing
-                            const targetAngle = contactAngle + Math.PI - (driverPhaseAtContact * ratio) + (Math.PI / target.teeth);
-                            
-                            target.angle = targetAngle; 
-                            target.speed = -(current.speed * ratio); 
-                            
-                            visited.add(target.id);
-                            queue.push(target);
-                        }
-                    }
-                });
-            }
-            
-            const activeCount = gears.filter(g=>g.speed!==0).length;
-            debugInfo.innerHTML = `Active Gears: ${activeCount} / ${gears.length}`;
-        }
-
-        function snapToNearby(gear) {
-            let closest = null;
-            let minDist = Infinity;
-
-            gears.forEach(other => {
-                if (other === gear) return;
-                const dx = gear.x - other.x;
-                const dy = gear.y - other.y;
-                const dist = Math.sqrt(dx * dx + dy * dy);
-                const idealDist = gear.pitchRadius + other.pitchRadius; 
-                const diff = Math.abs(dist - idealDist);
-                
-                if (diff < 25 && diff < minDist) {
-                    minDist = diff;
-                    closest = { g: other, idealDist: idealDist };
-                }
+            // Update button styles
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-blue-100', 'text-blue-700');
+                btn.classList.add('hover:bg-blue-50');
             });
-
-            if (closest) {
-                let dx = gear.x - closest.g.x;
-                let dy = gear.y - closest.g.y;
-                const currentDist = Math.sqrt(dx * dx + dy * dy);
-                
-                if (currentDist > 0) {
-                    // Slight overlap for visual mesh
-                    const visualOverlap = 2; 
-                    const targetDist = closest.idealDist - visualOverlap;
-                    
-                    gear.x = closest.g.x + (dx / currentDist) * targetDist;
-                    gear.y = closest.g.y + (dy / currentDist) * targetDist;
-                }
-            }
+            const activeBtn = document.getElementById('btn-' + tabId);
+            activeBtn.classList.remove('hover:bg-blue-50');
+            activeBtn.classList.add('bg-blue-100', 'text-blue-700');
         }
-
-        // --- Loop ---
-
-        function animate() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            
-            // Physics
-            gears.forEach(g => g.update());
-            calculatePhysics();
-            
-            // Draw
-            // Draw connectors first (optional debug lines)
-            
-            // Draw Gears
-            gears.forEach(g => g.draw());
-
-            requestAnimationFrame(animate);
-        }
-
-        // --- Interaction ---
-
-        canvas.addEventListener('mousedown', (e) => {
-            const rect = canvas.getBoundingClientRect();
-            const mouseX = e.clientX - rect.left;
-            const mouseY = e.clientY - rect.top;
-
-            let clickedGear = null;
-            // Check top-most gear first
-            for (let i = gears.length - 1; i >= 0; i--) {
-                const g = gears[i];
-                // Click detection on outer radius
-                const clickRadius = g.pitchRadius * 1.1; 
-                const dist = Math.sqrt((mouseX - g.x) ** 2 + (mouseY - g.y) ** 2);
-                if (dist <= clickRadius) {
-                    clickedGear = g;
-                    break;
-                }
-            }
-
-            if (clickedGear) {
-                selectGear(clickedGear);
-                if (!clickedGear.isPinned) {
-                    draggingGear = clickedGear;
-                    dragOffsetX = mouseX - clickedGear.x;
-                    dragOffsetY = mouseY - clickedGear.y;
-                }
-            } else {
-                selectedGear = null;
-                updateUI();
-            }
-        });
-
-        canvas.addEventListener('mousemove', (e) => {
-            if (draggingGear) {
-                const rect = canvas.getBoundingClientRect();
-                draggingGear.x = e.clientX - rect.left - dragOffsetX;
-                draggingGear.y = e.clientY - rect.top - dragOffsetY;
-            } else {
-                // Hover cursor
-                const rect = canvas.getBoundingClientRect();
-                const mouseX = e.clientX - rect.left;
-                const mouseY = e.clientY - rect.top;
-                let hover = false;
-                for (let g of gears) {
-                     const dist = Math.sqrt((mouseX - g.x) ** 2 + (mouseY - g.y) ** 2);
-                     if (dist <= g.pitchRadius * 1.1) { hover = true; break; }
-                }
-                canvas.style.cursor = hover ? (draggingGear ? 'grabbing' : 'pointer') : 'default';
-            }
-        });
-
-        canvas.addEventListener('mouseup', () => {
-            if (draggingGear) {
-                snapToNearby(draggingGear);
-            }
-            draggingGear = null;
-            canvas.style.cursor = 'pointer';
-        });
-
-        // Init
-        addGear('medium');
-        animate();
-
     </script>
 </body>
 </html>
